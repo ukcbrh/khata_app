@@ -1567,6 +1567,11 @@
         </div>
 
         <div class="form-group">
+            <label id="uiTxnDateLabel">Date *</label>
+            <input type="date" id="entryTxnDate" class="form-control">
+        </div>
+
+        <div class="form-group">
             <label id="uiPartLabel">Particulars / Details</label>
             <input type="text" id="entryParticular" class="form-control">
         </div>
@@ -2051,6 +2056,7 @@
             modeCash: 'Cash',
             modeBank: 'Bank',
             modeUpi: 'UPI',
+            txnDateLabel: 'Date *',
             partLabel: 'Particulars / Details',
             partPh: 'e.g. Bill No, Cash, Item details',
             txnTypeLabel: 'Transaction Type',
@@ -2268,6 +2274,7 @@
             modeCash: 'नकद',
             modeBank: 'बैंक',
             modeUpi: 'यूपीआई',
+            txnDateLabel: 'दिनांक (Date) *',
             partLabel: 'विवरण / नोट',
             partPh: 'जैसे: बिल नंबर, नकद, आइटम विवरण',
             txnTypeLabel: 'लेन-देन का प्रकार',
@@ -2770,6 +2777,7 @@
         document.getElementById('optModeCash').innerText = t('modeCash');
         document.getElementById('optModeBank').innerText = t('modeBank');
         document.getElementById('optModeUpi').innerText = t('modeUpi');
+        document.getElementById('uiTxnDateLabel').innerText = t('txnDateLabel');
         document.getElementById('uiPartLabel').innerText = t('partLabel');
         document.getElementById('entryParticular').placeholder = t('partPh');
         document.getElementById('uiTxnTypeLabel').innerText = t('txnTypeLabel');
@@ -4245,6 +4253,7 @@ ${t('waThankYou')}`;
         populateTxnProductDropdown('');
         document.getElementById('entryStandardQtyGroup').style.display = 'none';
         document.getElementById('entryTimeQtyGroup').style.display = 'none';
+        document.getElementById('entryTxnDate').value = formatLocalIsoDate(new Date());
         document.getElementById('entryAmount').value = '';
         document.getElementById('entryParticular').value = '';
         document.getElementById('entryPayMode').value = type === 'gave' ? 'Credit' : 'Cash';
@@ -4262,6 +4271,19 @@ ${t('waThankYou')}`;
         const finalDelta = revert ? -direction * qtyUsed : direction * qtyUsed;
         prod.stock = Math.max(0, (prod.stock || 0) + finalDelta);
         localStorage.setItem('khata_products', JSON.stringify(products));
+    }
+
+    function formatTxnDisplayDateFromIso(isoStr, timeRefDate) {
+        const localeCode = appLang === 'hi' ? 'hi-IN' : 'en-IN';
+        let dObj = new Date();
+        if (isoStr && /^\d{4}-\d{2}-\d{2}$/.test(isoStr)) {
+            const parts = isoStr.split('-').map(Number);
+            dObj = new Date(parts[0], parts[1] - 1, parts[2]);
+        }
+        const tRef = timeRefDate || new Date();
+        const datePart = dObj.toLocaleDateString(localeCode, { day: '2-digit', month: 'short', year: 'numeric' });
+        const timePart = tRef.toLocaleTimeString(localeCode, { hour: '2-digit', minute: '2-digit' });
+        return `${datePart} • ${timePart}`;
     }
 
     function saveTransactionEntry() {
@@ -4300,6 +4322,14 @@ ${t('waThankYou')}`;
                 }
 
                 const newType = document.getElementById('entryTypeSelect').value;
+                const chosenIsoDate = document.getElementById('entryTxnDate').value || txn.isoDate || formatLocalIsoDate(new Date(txn.id));
+                const existingTimePart = (txn.date && txn.date.includes('•')) ? txn.date.split('•')[1].trim() : '';
+                const dParts = chosenIsoDate.split('-').map(Number);
+                const dObj = new Date(dParts[0], dParts[1] - 1, dParts[2]);
+                const localeCode = appLang === 'hi' ? 'hi-IN' : 'en-IN';
+                const newDatePart = dObj.toLocaleDateString(localeCode, { day: '2-digit', month: 'short', year: 'numeric' });
+                txn.isoDate = chosenIsoDate;
+                txn.date = existingTimePart ? `${newDatePart} • ${existingTimePart}` : formatTxnDisplayDateFromIso(chosenIsoDate, new Date(txn.id));
                 txn.amount = amount;
                 txn.note = note;
                 txn.type = newType;
@@ -4315,9 +4345,8 @@ ${t('waThankYou')}`;
             }
         } else {
             const now = new Date();
-            const localeCode = appLang === 'hi' ? 'hi-IN' : 'en-IN';
-            const dateStr = now.toLocaleDateString(localeCode, { day: '2-digit', month: 'short', year: 'numeric' }) + ' • ' + now.toLocaleTimeString(localeCode, { hour: '2-digit', minute: '2-digit' });
-            const isoDate = formatLocalIsoDate(now);
+            const isoDate = document.getElementById('entryTxnDate').value || formatLocalIsoDate(now);
+            const dateStr = formatTxnDisplayDateFromIso(isoDate, now);
 
             acc.transactions.unshift({
                 id: Date.now(),
@@ -4384,6 +4413,7 @@ ${t('waThankYou')}`;
             document.getElementById('entryTimeQtyGroup').style.display = 'none';
         }
 
+        document.getElementById('entryTxnDate').value = txn.isoDate || formatLocalIsoDate(new Date(txn.id));
         document.getElementById('entryAmount').value = txn.amount;
         document.getElementById('entryParticular').value = txn.note || '';
         document.getElementById('entryPayMode').value = txn.payMode || 'Credit';
