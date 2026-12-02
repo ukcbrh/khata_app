@@ -1049,6 +1049,95 @@
             font-size: 14px;
         }
 
+        .attach-action-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-top: 6px;
+        }
+
+        .attach-pick-btn {
+            padding: 9px 10px;
+            border: 1.5px dashed var(--primary-light);
+            border-radius: 9px;
+            background: var(--surface-alt);
+            color: var(--text-dark);
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+        }
+
+        .attach-pick-btn:active {
+            transform: scale(0.98);
+        }
+
+        .attach-preview-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 8px;
+        }
+
+        .attach-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: var(--surface-alt);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 5px 8px;
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--text-dark);
+            max-width: 100%;
+        }
+
+        .attach-chip-name {
+            max-width: 150px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            cursor: pointer;
+            color: var(--primary-light);
+            text-decoration: underline;
+        }
+
+        .attach-chip-del {
+            background: var(--red-bg);
+            color: var(--red);
+            border: none;
+            border-radius: 5px;
+            padding: 2px 6px;
+            font-size: 11px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .txn-attach-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-top: 8px;
+        }
+
+        .txn-attach-view-btn {
+            background: #e0f2fe;
+            color: #0369a1;
+            border: 1px solid #bae6fd;
+            border-radius: 7px;
+            padding: 4px 8px;
+            font-size: 11px;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+
         .hidden {
             display: none !important;
         }
@@ -1576,6 +1665,17 @@
             <input type="text" id="entryParticular" class="form-control">
         </div>
 
+        <div class="form-group">
+            <button type="button" class="btn-primary" style="background: var(--surface-alt); color: var(--text-dark); border: 1.5px dashed var(--primary-light); font-size: 13px; padding: 10px;" id="uiToggleAttachBtn" onclick="toggleTxnAttachOptions()">📎 Attach Photo / Document (Multiple)</button>
+            <div class="attach-action-row hidden" id="txnAttachOptionsRow">
+                <button type="button" class="attach-pick-btn" id="uiCameraCaptureBtn" onclick="triggerTxnCameraCapture()">📷 Open Camera</button>
+                <button type="button" class="attach-pick-btn" id="uiDocUploadBtn" onclick="triggerTxnDocUpload()">📄 Upload Image / PDF</button>
+            </div>
+            <input type="file" id="txnCameraInput" accept="image/*" capture="environment" class="hidden" onchange="handleTxnFilesSelected(event)">
+            <input type="file" id="txnDocInput" accept="image/*,application/pdf,.pdf" multiple class="hidden" onchange="handleTxnFilesSelected(event)">
+            <div class="attach-preview-list" id="entryAttachmentsPreview"></div>
+        </div>
+
         <div class="form-group" id="entryTypeSelectorGroup" style="display:none;">
             <label id="uiTxnTypeLabel">Transaction Type</label>
             <select id="entryTypeSelect" class="form-control">
@@ -1605,6 +1705,23 @@
             <button class="btn-primary" id="uiEditTxnBtn" style="background: #1e3a8a;" onclick="triggerEditTxn()">✏️ Edit Transaction</button>
             <button class="btn-primary" id="uiDelTxnBtn" style="background: var(--red);" onclick="triggerDeleteTxn()">🗑️ Delete Transaction</button>
         </div>
+    </div>
+</div>
+
+<!-- MODAL 5: Transaction Attachment Viewer Modal -->
+<div class="modal-overlay" id="attachmentViewerModal" style="z-index: 160;">
+    <div class="modal-sheet" style="max-height: 94vh;">
+        <div class="modal-header">
+            <div class="modal-header-left">
+                <button type="button" class="thick-arrow-btn" onclick="closeModal('attachmentViewerModal')" aria-label="Back">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
+                </button>
+                <h3 id="uiAttachViewerTitle" style="word-break: break-all;">📎 Attachment Preview</h3>
+            </div>
+            <button class="close-btn" onclick="closeModal('attachmentViewerModal')">×</button>
+        </div>
+        <div id="attachmentViewerBody" style="text-align: center; padding: 8px 0;"></div>
+        <button type="button" class="btn-primary" style="background: #16a34a; margin-top: 12px;" id="uiDownloadAttachBtn" onclick="downloadCurrentViewedAttachment()">⬇️ Download / Open File</button>
     </div>
 </div>
 
@@ -2058,6 +2175,12 @@
             modeUpi: 'UPI',
             txnDateLabel: 'Date *',
             partLabel: 'Particulars / Details',
+            toggleAttachBtn: '📎 Attach Photo / Document (Multiple)',
+            cameraCaptureBtn: '📷 Open Camera',
+            docUploadBtn: '📄 Upload Image / PDF',
+            viewAttachShort: '👁️ View',
+            attachViewerTitle: '📎 Attachment Preview',
+            downloadAttachBtn: '⬇️ Download / Open File',
             partPh: 'e.g. Bill No, Cash, Item details',
             txnTypeLabel: 'Transaction Type',
             typeGaveOpt: 'Debit - You Gave / Sale',
@@ -2276,6 +2399,12 @@
             modeUpi: 'यूपीआई',
             txnDateLabel: 'दिनांक (Date) *',
             partLabel: 'विवरण / नोट',
+            toggleAttachBtn: '📎 फोटो / डॉक्यूमेंट अटैच करें (एक से अधिक)',
+            cameraCaptureBtn: '📷 कैमरा खोलें',
+            docUploadBtn: '📄 इमेज / PDF अपलोड करें',
+            viewAttachShort: '👁️ देखें',
+            attachViewerTitle: '📎 अटैचमेंट प्रीव्यू',
+            downloadAttachBtn: '⬇️ फाइल डाउनलोड / खोलें',
             partPh: 'जैसे: बिल नंबर, नकद, आइटम विवरण',
             txnTypeLabel: 'लेन-देन का प्रकार',
             typeGaveOpt: 'दिया / बिक्री',
@@ -2779,6 +2908,10 @@
         document.getElementById('optModeUpi').innerText = t('modeUpi');
         document.getElementById('uiTxnDateLabel').innerText = t('txnDateLabel');
         document.getElementById('uiPartLabel').innerText = t('partLabel');
+        document.getElementById('uiToggleAttachBtn').innerText = t('toggleAttachBtn');
+        document.getElementById('uiCameraCaptureBtn').innerText = t('cameraCaptureBtn');
+        document.getElementById('uiDocUploadBtn').innerText = t('docUploadBtn');
+        document.getElementById('uiDownloadAttachBtn').innerText = t('downloadAttachBtn');
         document.getElementById('entryParticular').placeholder = t('partPh');
         document.getElementById('uiTxnTypeLabel').innerText = t('txnTypeLabel');
         document.getElementById('optTypeGave').innerText = t('typeGaveOpt');
@@ -3963,6 +4096,15 @@ ${t('waThankYou')}`;
                         </div>
                     </div>
                     <div class="txn-particular">${tItem.note || (tItem.type === 'gave' ? t('defaultGaveNote') : t('defaultGotNote'))}</div>
+                    ${Array.isArray(tItem.attachments) && tItem.attachments.length > 0 ? `
+                        <div class="txn-attach-bar" onclick="event.stopPropagation()">
+                            ${tItem.attachments.map((att, aIdx) => `
+                                <button type="button" class="txn-attach-view-btn" onclick="viewSavedTxnAttachment(${tItem.id}, ${aIdx})">
+                                    ${att.type && att.type.includes('pdf') ? '📕' : '🖼️'} ${t('viewAttachShort')}: ${att.name}
+                                </button>
+                            `).join('')}
+                        </div>
+                    ` : ''}
                     <div class="txn-card-grid">
                         <div>
                             <div class="grid-col-label">${t('colDebit')}</div>
@@ -4256,6 +4398,9 @@ ${t('waThankYou')}`;
         document.getElementById('entryTxnDate').value = formatLocalIsoDate(new Date());
         document.getElementById('entryAmount').value = '';
         document.getElementById('entryParticular').value = '';
+        currentEntryAttachments = [];
+        document.getElementById('txnAttachOptionsRow').classList.add('hidden');
+        renderEntryAttachmentsPreview();
         document.getElementById('entryPayMode').value = type === 'gave' ? 'Credit' : 'Cash';
         document.getElementById('entryTypeSelectorGroup').style.display = 'none';
         document.getElementById('saveTxnBtn').style.background = type === 'gave' ? 'var(--red)' : 'var(--green)';
@@ -4284,6 +4429,153 @@ ${t('waThankYou')}`;
         const datePart = dObj.toLocaleDateString(localeCode, { day: '2-digit', month: 'short', year: 'numeric' });
         const timePart = tRef.toLocaleTimeString(localeCode, { hour: '2-digit', minute: '2-digit' });
         return `${datePart} • ${timePart}`;
+    }
+
+    /* TRANSACTION MULTI-FILE ATTACHMENT (CAMERA & IMAGE/PDF) LOGIC */
+    let currentEntryAttachments = [];
+    let currentViewedAttachment = null;
+
+    function toggleTxnAttachOptions() {
+        const row = document.getElementById('txnAttachOptionsRow');
+        row.classList.toggle('hidden');
+    }
+
+    function triggerTxnCameraCapture() {
+        const camInput = document.getElementById('txnCameraInput');
+        if (camInput) {
+            camInput.value = '';
+            camInput.click();
+        }
+    }
+
+    function triggerTxnDocUpload() {
+        const docInput = document.getElementById('txnDocInput');
+        if (docInput) {
+            docInput.value = '';
+            docInput.click();
+        }
+    }
+
+    function compressImageDataUrl(dataUrl, maxDim = 1280, quality = 0.78) {
+        return new Promise((resolve) => {
+            const img = new Image();
+            img.onload = () => {
+                let w = img.width;
+                let h = img.height;
+                if (w > maxDim || h > maxDim) {
+                    if (w > h) {
+                        h = Math.round((h * maxDim) / w);
+                        w = maxDim;
+                    } else {
+                        w = Math.round((w * maxDim) / h);
+                        h = maxDim;
+                    }
+                }
+                const canvas = document.createElement('canvas');
+                canvas.width = w;
+                canvas.height = h;
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(img, 0, 0, w, h);
+                resolve(canvas.toDataURL('image/jpeg', quality));
+            };
+            img.onerror = () => resolve(dataUrl);
+            img.src = dataUrl;
+        });
+    }
+
+    async function handleTxnFilesSelected(event) {
+        const files = Array.from(event.target.files || []);
+        if (!files.length) return;
+
+        for (const file of files) {
+            const rawDataUrl = await new Promise((resolve) => {
+                const reader = new FileReader();
+                reader.onload = (e) => resolve(e.target.result || '');
+                reader.onerror = () => resolve('');
+                reader.readAsDataURL(file);
+            });
+            if (!rawDataUrl) continue;
+
+            const isImg = (file.type || '').startsWith('image/');
+            const finalDataUrl = isImg ? await compressImageDataUrl(rawDataUrl) : rawDataUrl;
+            const fileName = file.name || (isImg ? `Photo_${Date.now()}.jpg` : `Document_${Date.now()}.pdf`);
+
+            currentEntryAttachments.push({
+                id: Date.now().toString() + '_' + Math.random().toString(36).slice(2, 6),
+                name: fileName,
+                type: file.type || (isImg ? 'image/jpeg' : 'application/pdf'),
+                dataUrl: finalDataUrl
+            });
+        }
+        renderEntryAttachmentsPreview();
+    }
+
+    function removeDraftAttachment(idx) {
+        currentEntryAttachments.splice(idx, 1);
+        renderEntryAttachmentsPreview();
+    }
+
+    function renderEntryAttachmentsPreview() {
+        const container = document.getElementById('entryAttachmentsPreview');
+        if (!container) return;
+        if (!currentEntryAttachments.length) {
+            container.innerHTML = '';
+            return;
+        }
+        container.innerHTML = currentEntryAttachments.map((att, idx) => {
+            const icon = (att.type || '').includes('pdf') ? '📕' : '🖼️';
+            return `
+                <div class="attach-chip">
+                    <span>${icon}</span>
+                    <span class="attach-chip-name" onclick="openAttachmentPreviewModal(${idx}, true)">${att.name}</span>
+                    <button type="button" class="attach-chip-del" onclick="removeDraftAttachment(${idx})">×</button>
+                </div>
+            `;
+        }).join('');
+    }
+
+    function viewSavedTxnAttachment(txnId, attachIdx) {
+        const acc = accounts.find(a => a.id === activeAccountId);
+        if (!acc) return;
+        const txn = acc.transactions.find(tItem => tItem.id === txnId);
+        if (!txn || !Array.isArray(txn.attachments) || !txn.attachments[attachIdx]) return;
+        openAttachmentPreviewObject(txn.attachments[attachIdx]);
+    }
+
+    function openAttachmentPreviewModal(idx, isDraft = true) {
+        if (isDraft && currentEntryAttachments[idx]) {
+            openAttachmentPreviewObject(currentEntryAttachments[idx]);
+        }
+    }
+
+    function openAttachmentPreviewObject(att) {
+        if (!att || !att.dataUrl) return;
+        currentViewedAttachment = att;
+        document.getElementById('uiAttachViewerTitle').innerText = `📎 ${att.name}`;
+        const bodyEl = document.getElementById('attachmentViewerBody');
+        const isPdf = (att.type || '').includes('pdf') || att.dataUrl.startsWith('data:application/pdf');
+
+        if (isPdf) {
+            bodyEl.innerHTML = `<iframe src="${att.dataUrl}" style="width:100%; height:62vh; border:1px solid var(--border); border-radius:10px; background:#fff;"></iframe>`;
+        } else {
+            bodyEl.innerHTML = `<img src="${att.dataUrl}" alt="${att.name}" style="max-width:100%; max-height:65vh; border-radius:10px; border:1px solid var(--border); object-fit:contain;">`;
+        }
+        document.getElementById('attachmentViewerModal').classList.add('open');
+    }
+
+    async function downloadCurrentViewedAttachment() {
+        if (!currentViewedAttachment || !currentViewedAttachment.dataUrl) return;
+        const parts = currentViewedAttachment.dataUrl.split(',');
+        const b64 = parts[1] || '';
+        const mime = currentViewedAttachment.type || 'application/octet-stream';
+        await shareOrDownloadGeneratedFile(
+            currentViewedAttachment.name || 'attachment',
+            mime,
+            b64,
+            currentViewedAttachment.name || 'Attachment',
+            currentViewedAttachment.name || 'Attachment',
+            ''
+        );
     }
 
     function saveTransactionEntry() {
@@ -4338,6 +4630,7 @@ ${t('waThankYou')}`;
                 txn.qtyUsed = qtyUsed;
                 txn.hrs = hrs;
                 txn.mins = mins;
+                txn.attachments = [...currentEntryAttachments];
 
                 if (prodId && qtyUsed) {
                     adjustProductStock(prodId, newType, qtyUsed, false);
@@ -4358,6 +4651,7 @@ ${t('waThankYou')}`;
                 qtyUsed,
                 hrs,
                 mins,
+                attachments: [...currentEntryAttachments],
                 date: dateStr,
                 isoDate
             });
@@ -4416,6 +4710,9 @@ ${t('waThankYou')}`;
         document.getElementById('entryTxnDate').value = txn.isoDate || formatLocalIsoDate(new Date(txn.id));
         document.getElementById('entryAmount').value = txn.amount;
         document.getElementById('entryParticular').value = txn.note || '';
+        currentEntryAttachments = Array.isArray(txn.attachments) ? txn.attachments.map(a => ({ ...a })) : [];
+        document.getElementById('txnAttachOptionsRow').classList.toggle('hidden', currentEntryAttachments.length === 0);
+        renderEntryAttachmentsPreview();
         document.getElementById('entryPayMode').value = txn.payMode || 'Credit';
         document.getElementById('entryTypeSelectorGroup').style.display = 'block';
         document.getElementById('entryTypeSelect').value = txn.type;
