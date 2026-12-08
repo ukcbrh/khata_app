@@ -1507,6 +1507,25 @@
             </div>
         </div>
 
+        <!-- Bill / Receipt Numbering Settings -->
+        <div class="settings-card-block">
+            <label style="font-size:13px; font-weight:700; display:block; margin-bottom:8px;" id="uiBillNumSectionTitle">🧾 Bill / Receipt Numbering</label>
+            <div style="display: grid; grid-template-columns: 1.2fr 1fr; gap: 8px;">
+                <div>
+                    <label style="font-size:11px; color:var(--text-muted); display:block; margin-bottom:4px;" id="uiBillPrefixLabel">Prefix (Word / Text)</label>
+                    <input type="text" id="billPrefixInput" class="form-control" placeholder="e.g. FM">
+                </div>
+                <div>
+                    <label style="font-size:11px; color:var(--text-muted); display:block; margin-bottom:4px;" id="uiBillDigitsLabel">Number Digits</label>
+                    <input type="number" id="billDigitsInput" class="form-control" min="1" max="15" value="5" placeholder="5">
+                </div>
+            </div>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px; gap:8px;">
+                <span style="font-size:11px; color:var(--text-muted);" id="uiBillPreviewText">Next: 00001</span>
+                <button type="button" class="toggle-opt-btn" style="background:#1e3a8a; color:#fff; border-color:#1e3a8a; padding:7px 14px; font-size:12px;" id="uiSaveBillSettingsBtn" onclick="saveBillNumberSettings()">Save</button>
+            </div>
+        </div>
+
         <!-- Local File Backup & Restore -->
         <div class="settings-card-block">
             <label style="font-size:13px; font-weight:700; display:block; margin-bottom:8px;" id="uiBackupRestoreTitle">📁 Local Backup & Restore (.json)</label>
@@ -2117,6 +2136,12 @@
             lightModeBtn: '☀️ Light Mode',
             darkModeBtn: '🌙 Dark Mode',
             langLabel: 'App Language',
+            billNumSectionTitle: '🧾 Bill / Receipt Numbering',
+            billPrefixLabel: 'Prefix (Word / Text)',
+            billDigitsLabel: 'Number Digits',
+            saveBillSettingsBtn: 'Save',
+            billSettingsSavedAlert: 'Bill / Receipt numbering settings saved!',
+            billNextPreviewLabel: 'Next Bill No:',
             backupRestoreTitle: '📁 Local Backup & Restore (.json)',
             backupDriveBtn: '⬆️ Export File',
             restoreDriveBtn: '⬇️ Import File',
@@ -2344,6 +2369,12 @@
             lightModeBtn: '☀️ लाइट मोड',
             darkModeBtn: '🌙 डार्क मोड',
             langLabel: 'ऐप की भाषा',
+            billNumSectionTitle: '🧾 बिल / रसीद नंबरिंग सेटिंग',
+            billPrefixLabel: 'आगे का शब्द (Prefix)',
+            billDigitsLabel: 'अंकों की संख्या (Digits)',
+            saveBillSettingsBtn: 'सेव करें',
+            billSettingsSavedAlert: 'बिल / रसीद नंबरिंग सेटिंग सेव हो गई!',
+            billNextPreviewLabel: 'अगला बिल नंबर:',
             backupRestoreTitle: '📁 लोकल बैकअप और रिस्टोर (.json)',
             backupDriveBtn: '⬆️ एक्सपोर्ट फाइल',
             restoreDriveBtn: '⬇️ इम्पोर्ट फाइल',
@@ -2513,6 +2544,79 @@
     };
     let isProfileSavedState = Boolean(profile.bizName || profile.phone || profile.address || profile.upiId);
 
+    let billSettings = JSON.parse(localStorage.getItem('khata_bill_settings')) || {
+        prefix: '',
+        digits: 5,
+        lastSeq: 0
+    };
+    if (typeof billSettings.prefix !== 'string') billSettings.prefix = '';
+    if (!billSettings.digits || parseInt(billSettings.digits, 10) < 1) billSettings.digits = 5;
+    if (typeof billSettings.lastSeq !== 'number' || billSettings.lastSeq < 0) billSettings.lastSeq = 0;
+
+    function formatBillNumberDisplay(seqNum, customPrefix, customDigits) {
+        const pref = (customPrefix !== undefined ? customPrefix : (billSettings.prefix || '')).trim();
+        const dig = Math.max(1, Math.min(15, parseInt(customDigits !== undefined ? customDigits : billSettings.digits, 10) || 5));
+        const numPart = String(Math.max(1, parseInt(seqNum, 10) || 1)).padStart(dig, '0');
+        return pref ? `${pref}${numPart}` : numPart;
+    }
+
+    function getMaxExistingBillSeq() {
+        let maxSeq = 0;
+        (accounts || []).forEach(acc => {
+            (acc.transactions || []).forEach(tItem => {
+                if (typeof tItem.billSeq === 'number' && tItem.billSeq > maxSeq) {
+                    maxSeq = tItem.billSeq;
+                }
+            });
+        });
+        return maxSeq;
+    }
+
+    function allocateNextBillNumber() {
+        const currentMax = Math.max(billSettings.lastSeq || 0, getMaxExistingBillSeq());
+        const nextSeq = currentMax + 1;
+        billSettings.lastSeq = nextSeq;
+        localStorage.setItem('khata_bill_settings', JSON.stringify(billSettings));
+        return {
+            billSeq: nextSeq,
+            billNumber: formatBillNumberDisplay(nextSeq)
+        };
+    }
+
+    function getTxnBillNumberLabel(txn) {
+        if (txn && typeof txn.billSeq === 'number' && txn.billSeq > 0) {
+            return formatBillNumberDisplay(txn.billSeq);
+        }
+        if (txn && txn.billNumber) {
+            return txn.billNumber;
+        }
+        return String(txn.id).slice(-6);
+    }
+
+    function updateBillSettingsPreview() {
+        const prefEl = document.getElementById('billPrefixInput');
+        const digEl = document.getElementById('billDigitsInput');
+        const prevEl = document.getElementById('uiBillPreviewText');
+        if (!prefEl || !digEl || !prevEl) return;
+        const nextSeq = Math.max(billSettings.lastSeq || 0, getMaxExistingBillSeq()) + 1;
+        const sample = formatBillNumberDisplay(nextSeq, prefEl.value, digEl.value);
+        prevEl.innerText = `${t('billNextPreviewLabel')} ${sample}`;
+    }
+
+    function saveBillNumberSettings() {
+        const prefVal = (document.getElementById('billPrefixInput').value || '').trim();
+        let digVal = parseInt(document.getElementById('billDigitsInput').value, 10);
+        if (isNaN(digVal) || digVal < 1) digVal = 5;
+        if (digVal > 15) digVal = 15;
+        billSettings.prefix = prefVal;
+        billSettings.digits = digVal;
+        document.getElementById('billDigitsInput').value = digVal;
+        localStorage.setItem('khata_bill_settings', JSON.stringify(billSettings));
+        updateBillSettingsPreview();
+        scheduleSilentGoogleDriveBackup();
+        alert(t('billSettingsSavedAlert'));
+    }
+
     let rawUnits = JSON.parse(localStorage.getItem('khata_units')) || ['Hour', 'Pcs', 'Kg', 'Gram', 'Liter', 'Box', 'Bag', 'Service'];
     let units = [];
     rawUnits.forEach(u => {
@@ -2578,6 +2682,7 @@
             version: '1.0',
             timestamp: new Date().toISOString(),
             profile,
+            billSettings,
             units,
             products,
             accounts
@@ -2747,6 +2852,14 @@
             profile = data.profile;
             localStorage.setItem('khata_profile', JSON.stringify(profile));
             isProfileSavedState = Boolean(profile.bizName || profile.phone || profile.address || profile.upiId);
+        }
+        if (data.billSettings) {
+            billSettings = {
+                prefix: typeof data.billSettings.prefix === 'string' ? data.billSettings.prefix : '',
+                digits: Math.max(1, Math.min(15, parseInt(data.billSettings.digits, 10) || 5)),
+                lastSeq: Math.max(0, parseInt(data.billSettings.lastSeq, 10) || 0)
+            };
+            localStorage.setItem('khata_bill_settings', JSON.stringify(billSettings));
         }
         if (Array.isArray(data.units)) {
             units = data.units.map(u => isFixedHourUnit(u) ? 'Hour' : u);
@@ -2923,6 +3036,14 @@
         document.getElementById('btnLightMode').innerText = t('lightModeBtn');
         document.getElementById('btnDarkMode').innerText = t('darkModeBtn');
         document.getElementById('uiLangLabel').innerText = t('langLabel');
+        const billSecEl = document.getElementById('uiBillNumSectionTitle');
+        if (billSecEl) {
+            billSecEl.innerText = t('billNumSectionTitle');
+            document.getElementById('uiBillPrefixLabel').innerText = t('billPrefixLabel');
+            document.getElementById('uiBillDigitsLabel').innerText = t('billDigitsLabel');
+            document.getElementById('uiSaveBillSettingsBtn').innerText = t('saveBillSettingsBtn');
+            updateBillSettingsPreview();
+        }
         document.getElementById('uiBackupRestoreTitle').innerText = t('backupRestoreTitle');
         document.getElementById('uiBackupDriveBtn').innerText = t('backupDriveBtn');
         document.getElementById('uiRestoreDriveBtn').innerText = t('restoreDriveBtn');
@@ -3094,6 +3215,14 @@
     /* SETTINGS: UNIT LIST */
     function openUnitSettingsModal() {
         document.getElementById('newUnitInput').value = '';
+        const prefInput = document.getElementById('billPrefixInput');
+        const digInput = document.getElementById('billDigitsInput');
+        if (prefInput && digInput) {
+            prefInput.value = billSettings.prefix || '';
+            digInput.value = billSettings.digits || 5;
+            prefInput.oninput = updateBillSettingsPreview;
+            digInput.oninput = updateBillSettingsPreview;
+        }
         applyThemeAndLanguage();
         renderUnitList();
         document.getElementById('unitSettingsModal').classList.add('open');
@@ -4158,7 +4287,7 @@
             return `
                 <div class="txn-card" style="cursor: default;">
                     <div class="txn-card-top">
-                        <span class="txn-datetime">🕒 ${tItem.date} ${modeTag}</span>
+                        <span class="txn-datetime"><span class="badge-tag">#${getTxnBillNumberLabel(tItem)}</span>🕒 ${tItem.date} ${modeTag}</span>
                     </div>
                     <div class="txn-particular">${tItem.note || (tItem.type === 'gave' ? t('defaultGaveNote') : t('defaultGotNote'))}</div>
                     ${Array.isArray(tItem.attachments) && tItem.attachments.length > 0 ? `
@@ -4568,7 +4697,9 @@ ${t('waThankYou')}`;
         const bizLabel = profile.bizName || t('defaultBiz');
         const currentNetBal = getAccountBalance(acc);
         const payAmount = currentNetBal > 0 ? currentNetBal : txn.amount;
-        const hasUpi = Boolean(profile.upiId && payAmount > 0);
+        const isDebitTxn = txn.type === 'gave';
+        const hasUpi = Boolean(isDebitTxn && profile.upiId && payAmount > 0);
+        const receiptBillNo = getTxnBillNumberLabel(txn);
 
         let qrCanvas = null;
         if (hasUpi) {
@@ -4605,7 +4736,7 @@ ${t('waThankYou')}`;
         ctx.textAlign = 'left';
         ctx.fillStyle = '#475569';
         ctx.font = 'bold 16px sans-serif';
-        ctx.fillText(`Receipt #${String(txn.id).slice(-6)}`, 36, 142);
+        ctx.fillText(`Bill / Receipt #${receiptBillNo}`, 36, 142);
         ctx.textAlign = 'right';
         ctx.fillText(txn.date, 564, 142);
 
@@ -4672,8 +4803,9 @@ ${t('waThankYou')}`;
 
         const pngBase64 = canvas.toDataURL('image/png').split(',')[1];
         const cleanCust = acc.name.replace(/[^a-zA-Z0-9]/g, '_') || 'Customer';
-        const fileName = `Bill_${cleanCust}_${String(txn.id).slice(-6)}.png`;
-        const shareText = `Bill Receipt - ${bizLabel} | Customer: ${acc.name} | Amount: Rs. ${txn.amount}`;
+        const cleanBillNo = String(receiptBillNo).replace(/[^a-zA-Z0-9_-]/g, '_');
+        const fileName = `Bill_${cleanCust}_${cleanBillNo}.png`;
+        const shareText = `Bill #${receiptBillNo} - ${bizLabel} | Customer: ${acc.name} | Amount: Rs. ${txn.amount}`;
 
         await shareOrDownloadGeneratedFile(fileName, 'image/png', pngBase64, 'Bill Receipt', shareText, '');
     }
@@ -4993,8 +5125,11 @@ ${t('waThankYou')}`;
             const isoDate = document.getElementById('entryTxnDate').value || formatLocalIsoDate(now);
             const dateStr = formatTxnDisplayDateFromIso(isoDate, now);
 
+            const allocatedBill = allocateNextBillNumber();
             acc.transactions.unshift({
                 id: Date.now(),
+                billSeq: allocatedBill.billSeq,
+                billNumber: allocatedBill.billNumber,
                 type: currentTxnMode,
                 amount,
                 note,
@@ -5034,6 +5169,10 @@ ${t('waThankYou')}`;
         closeModal('txnActionModal');
         const acc = accounts.find(a => a.id === activeAccountId);
         const txn = acc.transactions.find(tItem => tItem.id === selectedTxnId);
+        if (txn && typeof txn.billSeq === 'number' && txn.billSeq > (billSettings.lastSeq || 0)) {
+            billSettings.lastSeq = txn.billSeq;
+            localStorage.setItem('khata_bill_settings', JSON.stringify(billSettings));
+        }
         if (!txn) return;
 
         editingTxnId = txn.id;
