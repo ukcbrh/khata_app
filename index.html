@@ -1337,6 +1337,42 @@
     </div>
 </div>
 
+<!-- FULL PAGE ACCOUNT SINGLE PRODUCT/SERVICE UNIT LEDGER VIEW -->
+<div class="full-page-ledger" id="accountSingleProdLedgerView" style="z-index: 85;">
+    <div class="ledger-header">
+        <button type="button" class="thick-arrow-btn" onclick="closeAccountSingleProdLedger()" aria-label="Back">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
+        </button>
+        <div class="ledger-user-info">
+            <h3 id="singleProdLedgerTitle">Product / Service Name</h3>
+            <p id="singleProdLedgerSub">Customer Name | Unit Details</p>
+        </div>
+        <button class="ledger-share-stmt" id="uiShareSingleProdStmtBtn" onclick="shareSingleProdLedgerWhatsApp()">📤 Share Statement</button>
+    </div>
+
+    <div class="ledger-scroll-area" id="singleProdLedgerTxnList"></div>
+
+    <div class="ledger-bottom-panel">
+        <div class="ledger-totals-bar">
+            <div>
+                <div class="tot-label" id="uiSingleProdTotSaleLabel">Total Sale</div>
+                <div class="tot-val" style="color: var(--red); font-size: 14px;" id="singleProdTotalSaleVal">0</div>
+                <div style="font-size: 11px; font-weight: 700; color: var(--red);" id="singleProdTotalSaleAmt">₹0</div>
+            </div>
+            <div>
+                <div class="tot-label" id="uiSingleProdTotPurchLabel">Total Purchase</div>
+                <div class="tot-val" style="color: var(--green); font-size: 14px;" id="singleProdTotalPurchVal">0</div>
+                <div style="font-size: 11px; font-weight: 700; color: var(--green);" id="singleProdTotalPurchAmt">₹0</div>
+            </div>
+            <div>
+                <div class="tot-label" id="uiSingleProdNetBalLabel">Unit Balance</div>
+                <div class="tot-val" style="font-size: 14px;" id="singleProdNetUnitBal">0</div>
+                <div style="font-size: 11px; font-weight: 700;" id="singleProdNetAmtBal">₹0</div>
+            </div>
+        </div>
+    </div>
+</div>
+
 <!-- FULL PAGE PRODUCT & SERVICES LIST VIEW -->
 <div class="full-page-ledger" id="fullProductPageView">
     <div class="ledger-header">
@@ -2150,6 +2186,9 @@
             accProdNetUnitCol: 'Net Amount',
             noAccProdTxnEmpty: 'No Product or Service transactions recorded for this account yet.',
             waProdUnitHeader: 'PRODUCT & SERVICE UNIT STATEMENT',
+            singleProdUnitBalLabel: 'Unit Balance',
+            tapCardForDetailsHint: 'Tap for unit ledger ›',
+            colUnitBalance: 'Unit Balance',
             btnQr: '📱 QR Code',
             btnReminder: '💬 Reminder',
             noTxnEmpty: 'No transactions yet.<br>Tap <b>You Gave</b> or <b>You Got</b> below to add an entry.',
@@ -2374,6 +2413,9 @@
             accProdNetUnitCol: 'शुद्ध अमाउंट',
             noAccProdTxnEmpty: 'इस अकाउंट में अभी तक किसी प्रोडक्ट या सर्विस का लेन-देन दर्ज नहीं है।',
             waProdUnitHeader: 'प्रोडक्ट और सर्विस यूनिट स्टेटमेंट',
+            singleProdUnitBalLabel: 'यूनिट बैलेंस',
+            tapCardForDetailsHint: 'पूरा यूनिट लेजर देखें ›',
+            colUnitBalance: 'यूनिट बैलेंस',
             btnQr: '📱 क्यूआर कोड',
             btnReminder: '💬 रिमाइंडर',
             noTxnEmpty: 'अभी तक कोई लेन-देन नहीं है।<br>एंट्री जोड़ने के लिए नीचे <b>दिया</b> या <b>लिया</b> पर टैप करें।',
@@ -2941,9 +2983,18 @@
             const acc = accounts.find(a => a.id === activeAccountId);
             if (acc) renderFullLedger(acc);
         }
+        document.getElementById('uiShareSingleProdStmtBtn').innerText = t('shareStatementBtn');
+        document.getElementById('uiSingleProdTotSaleLabel').innerText = t('accProdTotSaleLabel');
+        document.getElementById('uiSingleProdTotPurchLabel').innerText = t('accProdTotPurchLabel');
+        document.getElementById('uiSingleProdNetBalLabel').innerText = t('singleProdUnitBalLabel');
+
         if (document.getElementById('accountProdSummaryView').classList.contains('open') && activeProdSummaryAccountId) {
             const acc = accounts.find(a => a.id === activeProdSummaryAccountId);
             if (acc) renderAccountProdSummary(acc);
+        }
+        if (document.getElementById('accountSingleProdLedgerView').classList.contains('open') && activeProdSummaryAccountId && activeSingleProdId) {
+            const acc = accounts.find(a => a.id === activeProdSummaryAccountId);
+            if (acc) renderSingleProdLedger(acc, activeSingleProdId);
         }
     }
 
@@ -3911,10 +3962,10 @@
             const itemNetColor = itemNetAmt >= 0 ? 'var(--text-dark)' : 'var(--green)';
 
             return `
-                <div class="txn-card" style="cursor: default;">
+                <div class="txn-card" onclick="openAccountSingleProdLedger('${item.productId}')">
                     <div class="txn-card-top">
                         <span class="badge-tag">${typeDisplay}</span>
-                        <span class="txn-datetime">${formatDisplayUnit(item.unit)}</span>
+                        <span class="txn-datetime" style="color: #1e3a8a; font-weight: 700;">${formatDisplayUnit(item.unit)} • ${t('tapCardForDetailsHint')}</span>
                     </div>
                     <div class="txn-particular" style="margin-bottom: 10px;">${item.name}</div>
                     <div class="txn-card-grid">
@@ -3936,6 +3987,281 @@
                 </div>
             `;
         }).join('');
+    }
+
+    /* SINGLE PRODUCT / SERVICE DETAILED UNIT LEDGER LOGIC */
+    let activeSingleProdId = null;
+
+    function getComputedSingleProdLedgerData(acc, prodId) {
+        const prod = products.find(p => String(p.id) === String(prodId));
+        const itemName = prod ? prod.name : 'Item';
+        const itemType = prod ? prod.type : 'Product';
+        const itemUnit = prod ? prod.unit : '';
+
+        const matchingTxns = (acc.transactions || []).filter(tItem => String(tItem.productId) === String(prodId));
+        const chronological = [...matchingTxns].reverse();
+
+        let runningUnitBal = 0;
+        let runningAmtBal = 0;
+        let totalSaleQty = 0;
+        let totalSaleAmt = 0;
+        let totalPurchQty = 0;
+        let totalPurchAmt = 0;
+
+        const computedRows = chronological.map(tItem => {
+            let qty = parseFloat(tItem.qtyUsed) || 0;
+            if (!qty && (tItem.hrs || tItem.mins)) {
+                qty = (parseFloat(tItem.hrs) || 0) + ((parseFloat(tItem.mins) || 0) / 60);
+            }
+            const amt = parseFloat(tItem.amount) || 0;
+
+            if (tItem.type === 'gave') {
+                totalSaleQty += qty;
+                totalSaleAmt += amt;
+                runningUnitBal += qty;
+                runningAmtBal += amt;
+            } else {
+                totalPurchQty += qty;
+                totalPurchAmt += amt;
+                runningUnitBal -= qty;
+                runningAmtBal -= amt;
+            }
+
+            return {
+                ...tItem,
+                qty,
+                runningUnitBal,
+                runningAmtBal
+            };
+        });
+
+        return {
+            itemName,
+            itemType,
+            itemUnit,
+            computedRows,
+            totalSaleQty,
+            totalSaleAmt,
+            totalPurchQty,
+            totalPurchAmt,
+            runningUnitBal,
+            runningAmtBal
+        };
+    }
+
+    function openAccountSingleProdLedger(prodId) {
+        if (!activeProdSummaryAccountId) return;
+        const acc = accounts.find(a => a.id === activeProdSummaryAccountId);
+        if (!acc) return;
+
+        activeSingleProdId = String(prodId);
+        renderSingleProdLedger(acc, activeSingleProdId);
+        document.getElementById('accountSingleProdLedgerView').classList.add('open');
+    }
+
+    function closeAccountSingleProdLedger() {
+        document.getElementById('accountSingleProdLedgerView').classList.remove('open');
+        activeSingleProdId = null;
+    }
+
+    function renderSingleProdLedger(acc, prodId) {
+        const listEl = document.getElementById('singleProdLedgerTxnList');
+        const data = getComputedSingleProdLedgerData(acc, prodId);
+
+        document.getElementById('singleProdLedgerTitle').innerText = `📦 ${data.itemName}`;
+        document.getElementById('singleProdLedgerSub').innerText = `👤 ${acc.name} | ${formatDisplayUnit(data.itemUnit)}`;
+
+        document.getElementById('singleProdTotalSaleVal').innerText = data.totalSaleQty > 0
+            ? formatUnitQtyDisplay(data.totalSaleQty, data.itemUnit)
+            : '0';
+        document.getElementById('singleProdTotalSaleAmt').innerText = '₹' + data.totalSaleAmt.toLocaleString('en-IN');
+
+        document.getElementById('singleProdTotalPurchVal').innerText = data.totalPurchQty > 0
+            ? formatUnitQtyDisplay(data.totalPurchQty, data.itemUnit)
+            : '0';
+        document.getElementById('singleProdTotalPurchAmt').innerText = '₹' + data.totalPurchAmt.toLocaleString('en-IN');
+
+        const netUnitEl = document.getElementById('singleProdNetUnitBal');
+        const netAmtEl = document.getElementById('singleProdNetAmtBal');
+        const absUnitStr = formatUnitQtyDisplay(Math.abs(data.runningUnitBal), data.itemUnit);
+
+        if (Math.abs(data.runningUnitBal) > 0.0001) {
+            netUnitEl.innerText = data.runningUnitBal > 0 ? `${absUnitStr} Dr` : `${absUnitStr} Cr`;
+            netUnitEl.style.color = data.runningUnitBal > 0 ? 'var(--red)' : 'var(--green)';
+        } else {
+            netUnitEl.innerText = '0';
+            netUnitEl.style.color = 'var(--text-dark)';
+        }
+
+        if (data.runningAmtBal > 0) {
+            netAmtEl.innerText = `₹${data.runningAmtBal.toLocaleString('en-IN')} Dr`;
+            netAmtEl.style.color = 'var(--red)';
+        } else if (data.runningAmtBal < 0) {
+            netAmtEl.innerText = `₹${Math.abs(data.runningAmtBal).toLocaleString('en-IN')} Cr`;
+            netAmtEl.style.color = 'var(--green)';
+        } else {
+            netAmtEl.innerText = '₹0';
+            netAmtEl.style.color = 'var(--text-dark)';
+        }
+
+        if (data.computedRows.length === 0) {
+            listEl.innerHTML = `<div class="empty-state">${t('noAccProdTxnEmpty')}</div>`;
+            return;
+        }
+
+        const displayRows = [...data.computedRows].reverse();
+
+        listEl.innerHTML = displayRows.map(tItem => {
+            const saleUnitCol = tItem.type === 'gave' ? formatUnitQtyDisplay(tItem.qty, data.itemUnit) : '-';
+            const saleAmtCol = tItem.type === 'gave' ? `₹${tItem.amount.toLocaleString('en-IN')}` : '';
+            const purchUnitCol = tItem.type === 'got' ? formatUnitQtyDisplay(tItem.qty, data.itemUnit) : '-';
+            const purchAmtCol = tItem.type === 'got' ? `₹${tItem.amount.toLocaleString('en-IN')}` : '';
+
+            const runUnitAbs = formatUnitQtyDisplay(Math.abs(tItem.runningUnitBal), data.itemUnit);
+            const runUnitLabel = Math.abs(tItem.runningUnitBal) > 0.0001
+                ? (tItem.runningUnitBal > 0 ? `${runUnitAbs} Dr` : `${runUnitAbs} Cr`)
+                : '0';
+            const runUnitColor = tItem.runningUnitBal > 0 ? 'var(--red)' : (tItem.runningUnitBal < 0 ? 'var(--green)' : 'var(--text-dark)');
+
+            const runAmtLabel = tItem.runningAmtBal >= 0
+                ? `₹${tItem.runningAmtBal.toLocaleString('en-IN')} Dr`
+                : `₹${Math.abs(tItem.runningAmtBal).toLocaleString('en-IN')} Cr`;
+
+            const modeTag = tItem.payMode ? `<span class="mode-badge">${formatPayModeLabel(tItem.payMode)}</span>` : '';
+
+            return `
+                <div class="txn-card" style="cursor: default;">
+                    <div class="txn-card-top">
+                        <span class="txn-datetime">🕒 ${tItem.date} ${modeTag}</span>
+                    </div>
+                    <div class="txn-particular">${tItem.note || (tItem.type === 'gave' ? t('defaultGaveNote') : t('defaultGotNote'))}</div>
+                    ${Array.isArray(tItem.attachments) && tItem.attachments.length > 0 ? `
+                        <div class="txn-attach-bar" onclick="event.stopPropagation()">
+                            ${tItem.attachments.map((att, aIdx) => `
+                                <button type="button" class="txn-attach-view-btn" onclick="viewSavedSingleProdAttachment('${acc.id}', ${tItem.id}, ${aIdx})">
+                                    ${att.type && att.type.includes('pdf') ? '📕' : '🖼️'} ${t('viewAttachShort')}: ${att.name}
+                                </button>
+                            `).join('')}
+                        </div>
+                    ` : ''}
+                    <div class="txn-card-grid">
+                        <div>
+                            <div class="grid-col-label">${t('accProdSoldCol')}</div>
+                            <div class="grid-col-val" style="color: var(--red);">${saleUnitCol}</div>
+                            ${saleAmtCol ? `<div style="font-size: 11px; font-weight: 700; color: var(--red); margin-top: 2px;">${saleAmtCol}</div>` : ''}
+                        </div>
+                        <div>
+                            <div class="grid-col-label">${t('accProdPurchCol')}</div>
+                            <div class="grid-col-val" style="color: var(--green);">${purchUnitCol}</div>
+                            ${purchAmtCol ? `<div style="font-size: 11px; font-weight: 700; color: var(--green); margin-top: 2px;">${purchAmtCol}</div>` : ''}
+                        </div>
+                        <div>
+                            <div class="grid-col-label">${t('colUnitBalance')}</div>
+                            <div class="grid-col-val" style="color: ${runUnitColor};">${runUnitLabel}</div>
+                            <div style="font-size: 11px; font-weight: 700; color: ${runUnitColor}; margin-top: 2px;">${runAmtLabel}</div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }).join('');
+    }
+
+    function viewSavedSingleProdAttachment(accId, txnId, attachIdx) {
+        const acc = accounts.find(a => a.id === accId);
+        if (!acc) return;
+        const txn = acc.transactions.find(tItem => tItem.id === txnId);
+        if (!txn || !Array.isArray(txn.attachments) || !txn.attachments[attachIdx]) return;
+        openAttachmentPreviewObject(txn.attachments[attachIdx]);
+    }
+
+    async function shareSingleProdLedgerWhatsApp() {
+        const acc = accounts.find(a => a.id === activeProdSummaryAccountId);
+        if (!acc || !activeSingleProdId) return;
+
+        const bizLabel = profile.bizName || t('defaultBiz');
+        const data = getComputedSingleProdLedgerData(acc, activeSingleProdId);
+        let phone = acc.phone.replace(/\D/g, '');
+        if (phone.length === 10) phone = '91' + phone;
+
+        let txnLines = '';
+        if (data.computedRows.length === 0) {
+            txnLines = `${t('noAccProdTxnEmpty')}
+`;
+        } else {
+            data.computedRows.forEach((tItem, idx) => {
+                const typeTag = tItem.type === 'gave' ? t('accProdSoldCol') : t('accProdPurchCol');
+                const unitStr = formatUnitQtyDisplay(tItem.qty, data.itemUnit);
+                const runUnitAbs = formatUnitQtyDisplay(Math.abs(tItem.runningUnitBal), data.itemUnit);
+                const runUnitTag = Math.abs(tItem.runningUnitBal) > 0.0001
+                    ? (tItem.runningUnitBal > 0 ? `${runUnitAbs} Dr` : `${runUnitAbs} Cr`)
+                    : '0';
+                const desc = tItem.note || data.itemName;
+                txnLines += `${idx + 1}. ${tItem.date}
+   ${desc} | ${typeTag}: ${unitStr} (₹${tItem.amount.toLocaleString('en-IN')}) | ${t('colUnitBalance')}: ${runUnitTag}
+`;
+            });
+        }
+
+        const totSaleUnitStr = data.totalSaleQty > 0 ? formatUnitQtyDisplay(data.totalSaleQty, data.itemUnit) : '0';
+        const totPurchUnitStr = data.totalPurchQty > 0 ? formatUnitQtyDisplay(data.totalPurchQty, data.itemUnit) : '0';
+        const netUnitAbsStr = formatUnitQtyDisplay(Math.abs(data.runningUnitBal), data.itemUnit);
+        const netUnitStatus = Math.abs(data.runningUnitBal) > 0.0001
+            ? (data.runningUnitBal > 0 ? `${netUnitAbsStr} Dr` : `${netUnitAbsStr} Cr`)
+            : '0';
+
+        const msg = `*📦 ${data.itemName} - ${t('waProdUnitHeader')}*
+*${bizLabel}*
+
+*${t('waParty')}:* ${acc.name}
+*${t('waMobile')}:* ${acc.phone}
+
+${txnLines}
+--------------------------
+*${t('accProdTotSaleLabel')}:* ${totSaleUnitStr} (₹${data.totalSaleAmt.toLocaleString('en-IN')})
+*${t('accProdTotPurchLabel')}:* ${totPurchUnitStr} (₹${data.totalPurchAmt.toLocaleString('en-IN')})
+*${t('singleProdUnitBalLabel')}:* ${netUnitStatus}
+
+${t('waThankYou')}`;
+        const waFallback = `https://wa.me/${phone}?text=${encodeURIComponent(msg)}`;
+
+        const pdfRows = data.computedRows.map(tItem => {
+            const desc = (tItem.note || data.itemName) + (tItem.payMode ? ` [${tItem.payMode}]` : '');
+            const saleCol = tItem.type === 'gave' ? `${formatUnitQtyDisplay(tItem.qty, data.itemUnit)} (Rs. ${tItem.amount.toLocaleString('en-IN')})` : '-';
+            const purchCol = tItem.type === 'got' ? `${formatUnitQtyDisplay(tItem.qty, data.itemUnit)} (Rs. ${tItem.amount.toLocaleString('en-IN')})` : '-';
+            const runUnitAbs = formatUnitQtyDisplay(Math.abs(tItem.runningUnitBal), data.itemUnit);
+            const runUnitTag = Math.abs(tItem.runningUnitBal) > 0.0001
+                ? (tItem.runningUnitBal > 0 ? `${runUnitAbs} Dr` : `${runUnitAbs} Cr`)
+                : '0';
+            return [tItem.date, desc, saleCol, purchCol, runUnitTag];
+        });
+
+        const pdfSummary = [
+            `Total Sale: ${totSaleUnitStr} (Rs. ${data.totalSaleAmt.toLocaleString('en-IN')})`,
+            `Total Purchase: ${totPurchUnitStr} (Rs. ${data.totalPurchAmt.toLocaleString('en-IN')})`,
+            `Net Unit Balance: ${netUnitStatus}`
+        ];
+
+        const pdfB64 = createPdfBase64(
+            `${data.itemName.toUpperCase()} - UNIT LEDGER`,
+            [
+                `Party Name: ${acc.name}`,
+                `Mobile: ${acc.phone}${acc.address ? ' | Address: ' + acc.address : ''}`,
+                `Date: ${new Date().toLocaleDateString('en-IN')}`
+            ],
+            ['Date & Time', 'Particulars', 'Sale / Given', 'Purchase / Got', 'Unit Balance'],
+            pdfRows,
+            pdfSummary,
+            'Digital Khata Book'
+        );
+
+        if (pdfB64) {
+            const cleanCustomer = acc.name.replace(/[^a-zA-Z0-9]/g, '_') || 'Customer';
+            const cleanItem = data.itemName.replace(/[^a-zA-Z0-9]/g, '_') || 'Item';
+            const fileName = `${cleanItem}_Ledger_${cleanCustomer}_${formatLocalIsoDate(new Date())}.pdf`;
+            await shareOrDownloadGeneratedFile(fileName, 'application/pdf', pdfB64, `${data.itemName} Unit Ledger`, msg, waFallback);
+        } else {
+            window.open(waFallback, '_blank');
+        }
     }
 
     async function shareAccountProdSummaryWhatsApp() {
