@@ -2195,14 +2195,10 @@
 
             const multipartBody =
                 delimiter +
-                'Content-Type: application/json; charset=UTF-8
-
-' +
+                'Content-Type: application/json; charset=UTF-8\r\n\r\n' +
                 JSON.stringify(metadata) +
                 delimiter +
-                'Content-Type: application/json
-
-' +
+                'Content-Type: application/json\r\n\r\n' +
                 payloadStr +
                 closeDelim;
 
@@ -4051,6 +4047,7 @@
         document.getElementById('profPhone').value = profile.phone || '';
         document.getElementById('profAddress').value = profile.address || '';
         document.getElementById('profUpiId').value = profile.upiId || '';
+        processDueAutoEntries(false);
         applyThemeAndLanguage();
 
         setTimeout(() => {
